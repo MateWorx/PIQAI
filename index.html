@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PlateIQ Voice Assistant</title>
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand"><span class="eyebrow">PLATEIQ</span><span class="name">Voice Assistant</span></div>
+  <div class="proto-badge">PROTOTYPE</div>
+</div>
+
+<main>
+  <div class="browser-warn" id="micWarn">This browser can't grant microphone access here (no HTTPS, or permission blocked) — voice won't work until that's fixed.</div>
+
+  <div class="role-row" id="roleRow"></div>
+
+  <div class="mic-area">
+    <button class="mic-btn" id="micBtn">&#127908;</button>
+    <div class="mic-status" id="micStatus">Tap to start talking</div>
+  </div>
+
+  <div class="controls-row">
+    <button class="ctrl-link" id="muteToggle">&#128266; Voice replies: ON</button>
+    <button class="ctrl-link" id="clearBtn">Clear conversation</button>
+  </div>
+
+  <div class="textfallback">
+    <input type="text" id="textInput" placeholder="...or type your question here">
+    <button id="textSend">Ask</button>
+  </div>
+
+  <div class="transcript" id="transcript">
+    <div class="empty-state" id="emptyState">
+      <b>Ask me anything about PlateIQ</b>
+      Pick your role above, then tap the mic or type a question — "what does WOD stand for?", "can I approve an outcome at QC?", "where do I trace a debtor?"
+    </div>
+  </div>
+</main>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
