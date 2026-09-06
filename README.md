@@ -26,16 +26,21 @@ Built and in this repo:
   `@elevenlabs/client`'s `Conversation.startSession`.
 - The signed-URL Netlify function.
 - Netlify build/redirect config.
+- The ElevenLabs agent itself — created, private, knowledge base
+  attached. See `docs/agent-setup.md` for the agent ID and exact config.
 
-Not done, and can't be done from here — no ElevenLabs account or API key
-is available in this environment:
-- The ElevenLabs agent itself hasn't been created. Follow
-  `docs/agent-setup.md` to create it, set it private, paste in the
-  system prompt and knowledge base, and pick a voice.
-- Nothing here has been run against a live agent, so the session flow
-  (signed URL → connect → role dynamic variable → transcript) is built
-  against ElevenLabs' documented `@elevenlabs/client` API but not yet
-  verified end-to-end against a real conversation.
+Not done, and can't be done from a session with no way to mint
+credentials:
+- No Netlify site exists yet — nothing in this environment can create
+  one (no Netlify API/MCP access). Import this repo into Netlify
+  manually (Add new site → Import an existing project), then set
+  `ELEVENLABS_API_KEY` and `ELEVENLABS_AGENT_ID` (see `.env.example`)
+  as environment variables.
+- Nothing here has been run against the live agent in a real
+  conversation, so the session flow (signed URL → connect → role
+  dynamic variable → transcript) is built against ElevenLabs'
+  documented `@elevenlabs/client` API and the agent's actual config,
+  but not yet verified end-to-end with real audio.
 
 ## Local development
 

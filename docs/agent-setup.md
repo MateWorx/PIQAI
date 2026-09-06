@@ -1,34 +1,44 @@
-# ElevenLabs agent setup (manual, one-time)
+# ElevenLabs agent setup
 
-This app is a frontend + a signed-URL proxy only. The actual PlateIQ
-knowledge, role behaviour, and voice are configured on the ElevenLabs
-Conversational AI platform, not in this repo. Nobody has created that
-agent yet — do this once before the app will answer anything:
+The agent has been created and configured via the ElevenLabs MCP tools
+available in this account (`cclswart@gmail.com`):
 
-1. Sign in to ElevenLabs and create a new Conversational AI agent.
-2. Set the agent to **private** (require a signed URL), not public.
-   This app's `/api/get-signed-url` function assumes a private agent —
-   a public agent would let anyone embed and bill your account directly
-   from the agent ID with no server involved.
-3. In the agent's **System prompt**, paste the template below. It uses
-   `{{role}}` — ElevenLabs' dynamic-variable syntax — which this app
-   fills in with the role selected in the UI (`bank`, `admin`,
-   `teamleader`, `tracer`, or `edc`) via `dynamicVariables` on every
-   session.
-4. Paste the **shared knowledge base** and all five **role blocks**
-   below into the agent's knowledge base / system prompt (ElevenLabs
-   supports file or text knowledge-base sources — a text source is
-   simplest here).
-5. Pick a voice and confirm ASR language includes English (en-ZA if
-   available).
-6. Copy the agent ID into `ELEVENLABS_AGENT_ID` and generate an API key
-   with Conversational AI permissions into `ELEVENLABS_API_KEY`, both
-   as Netlify environment variables (never committed to git).
+- **Agent ID:** `agent_9701m1vf9z2qf9nvnx85scnrakjb`
+- **Name:** PlateIQ Voice Assistant
+- **Private** (`platform_settings.auth.enable_auth: true`) — requires a
+  signed URL, matches what `netlify/functions/get-signed-url.js` assumes.
+  A public agent would let anyone embed and bill the workspace directly
+  from the agent ID with no server involved.
+- **System prompt:** the template below, using `{{role}}` — ElevenLabs'
+  dynamic-variable syntax — which the frontend fills in with the role
+  selected in the UI (`bank`, `admin`, `teamleader`, `tracer`, or `edc`)
+  via `dynamicVariables` on every session.
+- **Knowledge base:** one text document (id `7JdiO69GLuaPLWhfACWg`,
+  "PlateIQ knowledge base") containing the shared section and all five
+  role blocks below, attached to the agent's prompt.
+- **Voice/ASR:** left at the workspace default voice and `en` language —
+  nobody has picked a specific PlateIQ voice yet, that's a product call,
+  not a technical one.
 
-None of this was done by Claude — there's no ElevenLabs account or API
-key available in this session to create or configure the agent via the
-Agents API. This file exists so a human can do it in a few minutes
-without having to reconstruct the role logic from scratch.
+Still needed, and still can't be done from this session — no way to mint
+credentials from here, only configure what's already granted:
+- **`ELEVENLABS_API_KEY`**: generate one with Conversational AI
+  permissions from the ElevenLabs dashboard (Settings → API keys), and
+  set it as a Netlify environment variable. Never commit it.
+- **`ELEVENLABS_AGENT_ID`**: set to `agent_9701m1vf9z2qf9nvnx85scnrakjb`
+  as a Netlify environment variable (not secret, but keeping it as an
+  env var rather than hardcoding makes swapping agents later a config
+  change, not a code change).
+- Nothing has been run against this agent in a live conversation yet —
+  the session flow (`get-signed-url` → `startSession` → dynamic
+  variable → transcript) is built against ElevenLabs' documented
+  `@elevenlabs/client` API and this agent's actual config, but not
+  yet verified end-to-end with real audio.
+
+To change the prompt, knowledge base, or voice later, edit the agent
+directly in the ElevenLabs dashboard, or ask Claude to update it via the
+same MCP tools — re-paste the content below if you want a clean baseline
+to start from.
 
 ## System prompt template
 
