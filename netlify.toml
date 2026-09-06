@@ -1,0 +1,9 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+  functions = "netlify/functions"
+
+[[redirects]]
+  from = "/api/get-signed-url"
+  to = "/.netlify/functions/get-signed-url"
+  status = 200

@@ -4,58 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PlateIQ Voice Assistant</title>
-<style>
-  :root{
-    --teal:#075C4B; --navy:#0A1A24; --gold:#C9963E; --grey:#4A4E52;
-    --mint:#EFF6F4; --warn-bg:#FFF2CC; --warn-text:#7F5A00; --line:#DDE3E1; --white:#FFFFFF;
-  }
-  *{box-sizing:border-box;}
-  html,body{margin:0;padding:0;height:100%;}
-  body{font-family:"Helvetica Neue",Arial,sans-serif;color:var(--navy);background:var(--white);}
-  .topbar{padding:14px 24px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;}
-  .brand .eyebrow{font-size:11px;font-weight:700;color:var(--teal);letter-spacing:.2em;}
-  .brand .name{font-size:14px;font-weight:700;color:var(--navy);margin-left:8px;}
-  .proto-badge{font-size:10px;font-weight:700;color:var(--warn-text);background:var(--warn-bg);padding:4px 10px;border-radius:12px;}
-
-  main{max-width:680px;margin:0 auto;padding:20px 20px 100px;}
-
-  .role-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;}
-  .role-btn{
-    padding:7px 12px;border-radius:16px;border:1px solid var(--line);background:var(--white);
-    font-size:12.5px;font-weight:700;color:var(--grey);cursor:pointer;
-  }
-  .role-btn.active{background:var(--teal);color:#fff;border-color:var(--teal);}
-
-  .mic-area{text-align:center;margin:26px 0 18px;}
-  .mic-btn{
-    width:88px;height:88px;border-radius:50%;border:none;background:var(--teal);color:#fff;
-    font-size:30px;cursor:pointer;box-shadow:0 4px 18px rgba(7,92,75,.35);transition:transform .15s;
-  }
-  .mic-btn:hover{transform:scale(1.05);}
-  .mic-btn.listening{background:#B3403A;animation:pulse 1.2s infinite;}
-  .mic-btn.thinking{background:var(--gold);}
-  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(179,64,58,.5);}70%{box-shadow:0 0 0 18px rgba(179,64,58,0);}100%{box-shadow:0 0 0 0 rgba(179,64,58,0);}}
-  .mic-status{margin-top:10px;font-size:13px;color:var(--grey);font-weight:700;min-height:18px;}
-
-  .controls-row{display:flex;justify-content:center;gap:14px;margin-bottom:20px;}
-  .ctrl-link{font-size:12px;color:var(--teal);cursor:pointer;font-weight:700;background:none;border:none;text-decoration:underline;}
-
-  .textfallback{display:flex;gap:8px;margin-bottom:20px;}
-  .textfallback input{flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:20px;font-size:14px;}
-  .textfallback button{background:var(--navy);color:#fff;border:none;padding:10px 18px;border-radius:20px;font-size:13px;font-weight:700;cursor:pointer;}
-
-  .transcript{display:flex;flex-direction:column;gap:12px;}
-  .msg{max-width:85%;padding:11px 14px;border-radius:12px;font-size:14px;line-height:1.5;}
-  .msg.user{align-self:flex-end;background:var(--navy);color:#fff;border-bottom-right-radius:3px;}
-  .msg.assistant{align-self:flex-start;background:var(--mint);color:var(--navy);border:1px solid var(--line);border-bottom-left-radius:3px;}
-  .msg.assistant .role-tag{display:block;font-size:10px;font-weight:700;color:var(--teal);letter-spacing:.08em;margin-bottom:4px;text-transform:uppercase;}
-  .msg.error{align-self:center;background:var(--warn-bg);color:var(--warn-text);font-size:13px;border-radius:8px;}
-
-  .empty-state{text-align:center;color:var(--grey);font-size:13.5px;padding:30px 20px;}
-  .empty-state b{display:block;color:var(--navy);font-size:15px;margin-bottom:6px;}
-
-  .browser-warn{background:var(--warn-bg);color:var(--warn-text);padding:10px 14px;border-radius:6px;font-size:12.5px;margin-bottom:16px;display:none;}
-</style>
+<link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
 
@@ -65,13 +14,13 @@
 </div>
 
 <main>
-  <div class="browser-warn" id="browserWarn">Speech recognition isn't supported in this browser — use the text box below instead. Text-to-speech should still work.</div>
+  <div class="browser-warn" id="micWarn">This browser can't grant microphone access here (no HTTPS, or permission blocked) — voice won't work until that's fixed.</div>
 
   <div class="role-row" id="roleRow"></div>
 
   <div class="mic-area">
     <button class="mic-btn" id="micBtn">&#127908;</button>
-    <div class="mic-status" id="micStatus">Tap to ask a question</div>
+    <div class="mic-status" id="micStatus">Tap to start talking</div>
   </div>
 
   <div class="controls-row">
@@ -92,199 +41,6 @@
   </div>
 </main>
 
-<script>
-/* ============================================================
-   Condensed knowledge base — drawn directly from the corrected
-   PlateIQ Quick Tips & FAQ, How-to-Use guides, and flowcharts
-   built in this project. Kept concise for system-prompt use.
-   ============================================================ */
-const SHARED_KB = `
-GLOSSARY: Account/Case = same thing, one vehicle's record. Container = bank-tenant source list accounts import into. Queue = work lane routing accounts to providers, carries an SLA. Intake = Administrator's holding area for unassigned cases. My-Q = an agent's personal queue within a team queue. Pull next = self-assign next waiting account in My Work. Sighting = ANPR/mobile ping placing a plate at a location+time. HOTLIST = accounts sighted in last 30 days. Coverage fence = EDC's geographic responsibility area, Administrator-only to edit. Completeness gate = minimum contact attempts/channels/days before "No trace" closure allowed. Uplift = physical vehicle recovery via mobile app, a screen-confirmed 7-step wizard (NOT eight, despite an error in one guide's cover text). Slot-freeing outcome = an outcome that auto-routes the account to QC. QC = Quality Control gate. Recall = bank pulling an account from a provider after unresolved SLA breach — manual, off-system, not a PlateIQ button. Queue Manager = owns a queue, assigns work (Team Leader on OCA1 side; Team Leader/Bank Relationship Manager on bank side). Queue Member/Queue User = works within a queue (Tracer/EDC on OCA1 side; Users on bank side).
-
-CRITICAL FACT — QC APPROVAL: When an EDC completes a repossession via the mobile app, the outcome routes DIRECTLY to the QC tab. The Tracer who instructed that EDC can SEE the outcome is pending, but CANNOT approve it. Only that Tracer's own Team Leader (Queue Manager) can approve it and release it to the bank, or reject it back to the EDC (not the Tracer). This is confirmed by Cecil Swart and independently matched by the Master Workflow Guide's own screen-verified walkthrough ("a Team Leader has actively approved it"). Visibility is not the same as authority.
-
-LEGAL: WOD (Warrant of Delivery) = court order for repossession, must be served by Sheriff before uplift, requested via iQDesk. VTN (Voluntary Termination Notice) = debtor voluntarily surrenders vehicle under NCA Section 127. Never conflate the two — creates legal exposure. NCA/DCA/POPIA/TCF govern conduct and data handling. Repossessed vehicles must reach the client's store within 48 hours.
-
-ESCALATION: Anything needing someone else to act goes through iQDesk, never left in an account note. WOD requests, coverage gaps, stuck Intake, credential issues — all iQDesk or the named Administrator/Team Leader.
-
-LOGIN FORMAT (illustrative only, not real credentials — actual logins issued by ESS Support): URL is app.plateiq.co.za (confirmed correct). Example format: admin@greybank.co.za (bank), thabo@recoveryagent.co.za / lerato@recoveryagent.co.za / sipho@recoveryagent.co.za / jane@recoveryagent.co.za (OCA1 roles).
-`;
-
-const ROLE_KB = {
-  bank: `ROLE: Bank of PiQ Administrator. You run the bank tenant: Containers (accounts enter), Queues (route to providers), Accounts, Reports, Control (Users/Providers/Settings), plus Movement/Flow/QC/iQDesk for daily monitoring. Sidebar groups: Command Centre, Workspace, Intelligence, Control. Recall is triggered by unresolved SLA breach, not a fixed day count, and happens manually off-system. Bank tenant has its own Queue Manager (Team Leader/Bank Relationship Manager) and Queue Member (Users) split, mirroring OCA1.`,
-  admin: `ROLE: OCA1 Administrator. You accept work from the bank's Intake queue and manually assign it by name to Team Leader, Tracer, or EDC. You build Queues with SLA overrides, manage Coverage (EDC geofencing — only you can edit), Team Coverage (which queues each TL sees), and Onboarding & Credentials. Sidebar: Command Centre, Workspace, Intelligence, Control.`,
-  teamleader: `ROLE: OCA1 Team Leader. You are the Queue Manager for your queue(s) — own it, push work to Tracers via Allocation control ("Assign top N"), and are the ONLY one who can approve outcomes at QC for your Tracers' cases (not the Administrator by default — confirm locally if unsure). No Intake card on your Pulse, no Queues/Control access — that's Administrator-only. Communication link to the bank's own Queue Manager.`,
-  tracer: `ROLE: OCA1 Tracer. You are a Queue Member/Queue User. You trace debtors, collect arrears, trace assets, instruct the EDC once located, assign into the EDC's My-Q, and handle follow-ups. You stay in ongoing contact with "your" EDC via @-tagged Notes. You CAN see a pending outcome in the QC tab once your EDC completes it — you CANNOT approve it, only your Team Leader can. You cannot reassign accounts — escalate via iQDesk instead.`,
-  edc: `ROLE: OCA1 EDC (External Debt Collector). Field agent. Before any WOD uplift, confirm WOD is loaded/unlocked (not just requested) AND the Sheriff has actually served it. The mobile Uplift wizard is confirmed on-screen at 7 steps (Asset Verification, Legal/Sheriff, Checklist, Exterior, Interior, Inventory, Self-Drive) — labelled "STEP n OF 7". Your completed outcome auto-routes to QC. Get repossessed vehicles to the client's store within 48 hours. Your outcome should match what the wizard recorded, not be re-decided.`,
-};
-
-const ROLE_LABELS = { bank: "Bank Administrator", admin: "OCA1 Administrator", teamleader: "Team Leader", tracer: "Tracer", edc: "EDC" };
-let currentRole = "edc";
-let conversation = [];
-let voiceOn = true;
-
-/* ---------------- Role selector ---------------- */
-function renderRoles(){
-  const row = document.getElementById("roleRow");
-  row.innerHTML = "";
-  Object.keys(ROLE_LABELS).forEach(key=>{
-    const btn = document.createElement("button");
-    btn.className = "role-btn" + (key===currentRole ? " active" : "");
-    btn.textContent = ROLE_LABELS[key];
-    btn.onclick = ()=>{ currentRole = key; renderRoles(); };
-    row.appendChild(btn);
-  });
-}
-renderRoles();
-
-/* ---------------- Transcript rendering ---------------- */
-function addMessage(role, text, roleTag){
-  const empty = document.getElementById("emptyState");
-  if(empty) empty.remove();
-  const t = document.getElementById("transcript");
-  const div = document.createElement("div");
-  div.className = "msg " + role;
-  if(role==="assistant" && roleTag){
-    const tag = document.createElement("span");
-    tag.className = "role-tag";
-    tag.textContent = "Answering as: " + roleTag;
-    div.appendChild(tag);
-  }
-  const body = document.createElement("span");
-  body.textContent = text;
-  div.appendChild(body);
-  t.appendChild(div);
-  window.scrollTo(0, document.body.scrollHeight);
-  return div;
-}
-
-/* ---------------- Ask Claude via the backend proxy ---------------- */
-async function askAssistant(question){
-  const status = document.getElementById("micStatus");
-  const micBtn = document.getElementById("micBtn");
-  micBtn.classList.remove("listening");
-  micBtn.classList.add("thinking");
-  status.textContent = "Thinking...";
-
-  addMessage("user", question);
-  conversation.push({ role: "user", content: question });
-
-  const systemPrompt = `You are the PlateIQ internal staff voice assistant, built for Enterprise Software Solutions (ESS). You help ${ROLE_LABELS[currentRole]}s with quick, accurate answers about using PlateIQ, drawn ONLY from the knowledge base below. Answer in South African business English, short and direct (2-4 sentences, this is spoken aloud), no em-dashes. If something isn't covered in the knowledge base, say so plainly and suggest raising it via iQDesk or checking with an Administrator, rather than guessing. This is a prototype demo, so mention that only if directly relevant.
-
-${SHARED_KB}
-${ROLE_KB[currentRole]}`;
-
-  try{
-    // NOTE: this calls a same-origin backend proxy, never the Anthropic API
-    // directly from the browser. The proxy holds the API key server-side.
-    // See /server for the reference implementation.
-    const response = await fetch("/api/ask", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        system: systemPrompt,
-        messages: conversation.slice(-8),
-      })
-    });
-    if(!response.ok){
-      throw new Error("Assistant service returned " + response.status);
-    }
-    const data = await response.json();
-    const answer = data.answer || "Sorry, I couldn't generate a response just now.";
-
-    conversation.push({ role: "assistant", content: answer });
-    addMessage("assistant", answer, ROLE_LABELS[currentRole]);
-    if(voiceOn) speak(answer);
-  } catch(err){
-    addMessage("error", "Something went wrong reaching the assistant. Try again in a moment.");
-    console.error(err);
-  } finally {
-    micBtn.classList.remove("thinking");
-    status.textContent = "Tap to ask a question";
-  }
-}
-
-/* ---------------- Text-to-speech ---------------- */
-function speak(text){
-  if(!("speechSynthesis" in window)) return;
-  window.speechSynthesis.cancel();
-  const utter = new SpeechSynthesisUtterance(text);
-  utter.rate = 1.0;
-  utter.pitch = 1.0;
-  window.speechSynthesis.speak(utter);
-}
-
-document.getElementById("muteToggle").onclick = function(){
-  voiceOn = !voiceOn;
-  this.textContent = (voiceOn ? "\u{1F50A} Voice replies: ON" : "\u{1F507} Voice replies: OFF");
-  if(!voiceOn) window.speechSynthesis.cancel();
-};
-
-document.getElementById("clearBtn").onclick = function(){
-  conversation = [];
-  document.getElementById("transcript").innerHTML = '<div class="empty-state" id="emptyState"><b>Ask me anything about PlateIQ</b>Pick your role above, then tap the mic or type a question.</div>';
-};
-
-/* ---------------- Speech-to-text ---------------- */
-const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-let recognition = null;
-let isListening = false;
-
-if(SpeechRecognition){
-  recognition = new SpeechRecognition();
-  recognition.continuous = false;
-  recognition.interimResults = false;
-  recognition.lang = "en-ZA";
-
-  recognition.onresult = (event)=>{
-    const transcript = event.results[0][0].transcript;
-    askAssistant(transcript);
-  };
-  recognition.onerror = ()=>{
-    document.getElementById("micStatus").textContent = "Didn't catch that — try again or type below";
-    document.getElementById("micBtn").classList.remove("listening");
-    isListening = false;
-  };
-  recognition.onend = ()=>{
-    if(isListening){
-      document.getElementById("micBtn").classList.remove("listening");
-      isListening = false;
-    }
-  };
-} else {
-  document.getElementById("browserWarn").style.display = "block";
-}
-
-document.getElementById("micBtn").onclick = function(){
-  if(!recognition){
-    document.getElementById("textInput").focus();
-    return;
-  }
-  if(isListening){
-    recognition.stop();
-    isListening = false;
-    this.classList.remove("listening");
-    document.getElementById("micStatus").textContent = "Tap to ask a question";
-    return;
-  }
-  window.speechSynthesis.cancel();
-  isListening = true;
-  this.classList.add("listening");
-  document.getElementById("micStatus").textContent = "Listening...";
-  recognition.start();
-};
-
-/* ---------------- Text fallback ---------------- */
-document.getElementById("textSend").onclick = function(){
-  const input = document.getElementById("textInput");
-  const val = input.value.trim();
-  if(!val) return;
-  input.value = "";
-  askAssistant(val);
-};
-document.getElementById("textInput").addEventListener("keydown", (e)=>{
-  if(e.key === "Enter") document.getElementById("textSend").click();
-});
-</script>
+<script type="module" src="/src/main.js"></script>
 </body>
 </html>
